@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Background download tester</title>
+</head>
+<body>
+    <h1>Background download tester</h1>
+    
+    <div>
+        <h2>Download 1</h2>
+        <label>
+            Seconds to wait before download:
+            <input type="number" id="seconds1" value="5" min="1" max="60">
+        </label>
+        <label>
+            <input type="checkbox" id="sound1" checked>
+            Enable Sound
+        </label>
+        <div id="countdown1">-</div>
+    </div>
+    
+    <div>
+        <h2>Download 2</h2>
+        <label>
+            Seconds to wait before download:
+            <input type="number" id="seconds2" value="5" min="1" max="60">
+        </label>
+        <label>
+            <input type="checkbox" id="sound2" checked>
+            Enable Sound
+        </label>
+        <div id="countdown2">-</div>
+    </div>
+    
+    <button id="startBtn">Start</button>
+    <div id="status"></div>
+
+    <script>
+        let timer1 = null;
+        let timer2 = null;
+        let isRunning = false;
+
+        const startBtn = document.getElementById('startBtn');
+        const statusDiv = document.getElementById('status');
+        
+        startBtn.addEventListener('click', () => {
+            if (isRunning) return;
+            
+            const seconds1 = parseInt(document.getElementById('seconds1').value);
+            const seconds2 = parseInt(document.getElementById('seconds2').value);
+            const sound1Enabled = document.getElementById('sound1').checked;
+            const sound2Enabled = document.getElementById('sound2').checked;
+            
+            if (seconds1 <= 0 || seconds2 <= 0) {
+                statusDiv.textContent = 'Please enter valid seconds (greater than 0)';
+                return;
+            }
+            
+            isRunning = true;
+            startBtn.disabled = true;
+            statusDiv.textContent = 'Downloading...';
+            
+            // Disable inputs during countdown
+            document.getElementById('seconds1').disabled = true;
+            document.getElementById('seconds2').disabled = true;
+            document.getElementById('sound1').disabled = true;
+            document.getElementById('sound2').disabled = true;
+            
+            startCountdown(1, seconds1, sound1Enabled);
+            startCountdown(2, seconds2, sound2Enabled);
+        });
+        
+        function startCountdown(downloadNum, totalSeconds, soundEnabled) {
+            let remainingSeconds = totalSeconds;
+            const countdownDiv = document.getElementById(`countdown${downloadNum}`);
+            
+            // Update immediately
+            countdownDiv.textContent = remainingSeconds;
+            
+            // Play sound if remaining is between 9 and 0 (inclusive)
+            if (soundEnabled && remainingSeconds >= 0 && remainingSeconds <= 9) {
+                playSound(remainingSeconds);
+            }
+            
+            const timer = setInterval(() => {
+                remainingSeconds--;
+                countdownDiv.textContent = remainingSeconds;
+                
+                // Play sound when countdown reaches 9, 8, 7, ..., 0
+                if (soundEnabled && remainingSeconds >= 0 && remainingSeconds <= 9) {
+                    playSound(remainingSeconds);
+                }
+                
+                // Complete download when countdown reaches 0
+                if (remainingSeconds < 0) {
+                    clearInterval(timer);
+                    countdownDiv.textContent = 'Done';
+                    downloadImage(downloadNum);
+                    checkIfBothDone();
+                }
+            }, 1000);
+        }
+        
+        function playSound(secondsRemaining) {
+            const paddedNum = String(secondsRemaining).padStart(5, '0');
+            const soundPath = `sfx/SE_CONT.EMI_${paddedNum}.wav`;
+            
+            const audio = new Audio(soundPath);
+            audio.play().catch(err => {
+                console.error(`Failed to play sound: ${soundPath}`, err);
+            });
+        }
+        
+        function downloadImage(downloadNum) {
+            const link = document.createElement('a');
+            link.href = 'image.jpg';
+            link.download = `${downloadNum}.jpg`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        function checkIfBothDone() {
+            const countdown1 = document.getElementById('countdown1').textContent;
+            const countdown2 = document.getElementById('countdown2').textContent;
+            
+            if (countdown1 === 'Done' && countdown2 === 'Done') {
+                isRunning = false;
+                startBtn.disabled = false;
+                statusDiv.textContent = 'All downloads complete!';
+                
+                // Re-enable inputs
+                document.getElementById('seconds1').disabled = false;
+                document.getElementById('seconds2').disabled = false;
+                document.getElementById('sound1').disabled = false;
+                document.getElementById('sound2').disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
